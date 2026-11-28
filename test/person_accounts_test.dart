@@ -17,6 +17,7 @@ void main() {
     test('parse reads a lower-case letter, then letters, digits, hyphens', () {
       for (final s in ['hart', 'a', 'bea-2', 'x0']) {
         expect(PersonName.parse(s)?.value, s);
+        expect(PersonName.parse(s)?.toJson(), s);
       }
     });
 
@@ -30,6 +31,28 @@ void main() {
       expect(_name('hart'), _name('hart'));
       expect(_name('hart').hashCode, _name('hart').hashCode);
       expect(_name('hart'), isNot(_name('bea')));
+    });
+  });
+
+  group('RuleName', () {
+    test('parse reads a lower-case letter, then letters, digits, hyphens', () {
+      for (final s in ['hart-opus-anywhere', 'a', 'row-2']) {
+        expect(RuleName.parse(s)?.value, s);
+        expect(RuleName.parse(s)?.toJson(), s);
+      }
+    });
+
+    test('parse refuses anything else', () {
+      for (final s in ['', 'Hart', '2row', '-a', 'a_b', 'a b', 'rule:x']) {
+        expect(RuleName.parse(s), isNull, reason: s);
+      }
+    });
+
+    test('equal to a rule name with the same text, never to a person', () {
+      expect(RuleName.parse('hart'), RuleName.parse('hart'));
+      expect(RuleName.parse('hart').hashCode, RuleName.parse('hart').hashCode);
+      expect(RuleName.parse('hart'), isNot(RuleName.parse('bea')));
+      expect(RuleName.parse('hart'), isNot(PersonName.parse('hart')));
     });
   });
 

@@ -90,6 +90,9 @@ identity.
   whether an entry is a turn is the record's to say.
 - `DecidedBy`: who made a decision a record holds, `rules` (without asking
   the person) or `person`. Records write these names, so they never change.
+- `RuleName`: a row of a rules table, by the name written on it, unique in
+  its file (`hart-opus-anywhere`). A decision records the row that allowed
+  it, so "why was this allowed?" leads back to a line someone wrote.
 - `TrajectoryId`: a trajectory, one line of turns in a mission, the
   person's and the agent's alike, named the same way by the entry that
   started it. It names the line, not who is on it. A trajectory is only ever

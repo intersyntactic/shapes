@@ -8,6 +8,9 @@
   (https://github.com/intersyntactic/flight_rules/pull/16). An account
   under two people, or a person with none, can't be built: `of` throws an
   `ArgumentError`, and `fromJson` a `JsonFieldException` naming the part.
+- `RuleName`: a row of a rules table, by its name (`hart-opus-anywhere`),
+  so a decision can name the row that allowed it, or the withdrawn grant
+  that denied it.
 - Depends on `checked_json`, which is on the pure list.
 
 ## 0.6.0

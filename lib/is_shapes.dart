@@ -19,6 +19,7 @@
 /// - [PersonName] and [PersonAccounts], the people list: one person, and
 ///   which accounts are theirs, so rules name a person rather than an account.
 /// - [DecidedBy]: whether a decision was the rules' or the person's.
+/// - [RuleName]: the row of the rules that a decision rests on.
 /// - [MissionId] and [TrajectoryId]: the mission a node is in, and the
 ///   trajectory, its line of turns, within it.
 /// - [Withdrawal]: takes back a node its author wrote, of a shape that is
@@ -70,7 +71,7 @@ import 'package:checked_json/checked_json.dart';
 import 'package:is_content_id/is_content_id.dart';
 
 final _actorId = RegExp(r'^[a-z][a-z0-9-]*:[\x21-\x7e]+$');
-final _personName = RegExp(r'^[a-z][a-z0-9-]*$');
+final _rulesFileName = RegExp(r'^[a-z][a-z0-9-]*$');
 
 /// Marks a field of a shape as identity: what the node is about. Every other
 /// field is its value: what it currently says.
@@ -379,10 +380,44 @@ final class PersonName {
   /// [s] as a person's name; null unless it is a lower-case letter, then
   /// lower-case letters, digits or hyphens.
   static PersonName? parse(String s) =>
-      _personName.hasMatch(s) ? PersonName._(s) : null;
+      _rulesFileName.hasMatch(s) ? PersonName._(s) : null;
+
+  /// The name, as a rules file writes it.
+  String toJson() => value;
 
   @override
   bool operator ==(Object other) => other is PersonName && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => value;
+}
+
+/// A row of a rules table, by the name written on it, unique in its file,
+/// such as `hart-opus-anywhere`. A decision records the name of the row
+/// that allowed it, or of the grant whose withdrawal denied it, so "why was
+/// this allowed?" leads back to a line someone wrote.
+///
+/// Written like a [PersonName]: a lower-case letter, then lower-case
+/// letters, digits or hyphens.
+final class RuleName {
+  const RuleName._(this.value);
+
+  /// The name, as text.
+  final String value;
+
+  /// [s] as a row's name; null unless it is a lower-case letter, then
+  /// lower-case letters, digits or hyphens.
+  static RuleName? parse(String s) =>
+      _rulesFileName.hasMatch(s) ? RuleName._(s) : null;
+
+  /// The name, as a rules file and a decision write it.
+  String toJson() => value;
+
+  @override
+  bool operator ==(Object other) => other is RuleName && other.value == value;
 
   @override
   int get hashCode => value.hashCode;
