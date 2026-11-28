@@ -74,6 +74,13 @@ identity.
   that minted it: `slack:T0001/U024BE7LH`, or `agent:<id>`, an opaque id the
   agent's install mints on first boot. An agent's name can change; its id
   never does.
+- `PersonName` and `PersonAccounts`, the people list: a person by the name a
+  rules file gives them (`hart`), and every actor id that is theirs, so rules
+  name one person whether they write from Slack or Teams. An account is under
+  at most one person and every person has one; a list that breaks either
+  can't be built, and `fromJson` names the part at fault. `personOf` finds
+  whose an account is. It sits beside the ids and changes none already
+  written.
 - `MissionId`: a mission, one span of work under one set of rules, admitted
   from outside or started in the app, which ends. Named by the hash of the
   record entry that started it, so whoever starts a mission names it.
@@ -83,6 +90,9 @@ identity.
   whether an entry is a turn is the record's to say.
 - `DecidedBy`: who made a decision a record holds, `rules` (without asking
   the person) or `person`. Records write these names, so they never change.
+- `RuleName`: a row of a rules table, by the name written on it, unique in
+  its file (`hart-opus-anywhere`). A decision records the row that allowed
+  it, so "why was this allowed?" leads back to a line someone wrote.
 - `TrajectoryId`: a trajectory, one line of turns in a mission, the
   person's and the agent's alike, named the same way by the entry that
   started it. It names the line, not who is on it. A trajectory is only ever
@@ -116,11 +126,6 @@ node and never changes it, as in the
 
 ## Still open
 
-- **One person, several ids.** Each source mints its own actor ids
-  (`slack:T…/U…`, `agent:<id>`), and the prefix keeps them apart, so ids
-  from two modules never collide. Nothing yet says when two of them are one
-  person, in two modules or in two Slack workspaces. That will be a table
-  beside the ids, which changes no id already written.
 - **How a node becomes bytes.** `TurnId.of` and `SemanticAnchor.of` hash the
   bytes they are given. Which bytes those are (a node as the trajectory
   stores it; a shape and its identity fields, encoded) is the trajectory's
@@ -130,8 +135,8 @@ node and never changes it, as in the
 
 A shape file may import only what import admission's pure list allows
 ([#1046](https://github.com/enspyrco/intersyntactic/issues/1046)). This
-package imports only `is_content_id`, which imports only `dart:typed_data`;
-both have to be added to that list.
+package imports only `is_content_id`, which imports only `dart:typed_data`,
+and `checked_json`; they have to be on that list.
 `test/pure_list_test.dart` holds it to the list, and it reads every branch of
 a conditional import, not only the first.
 
@@ -139,7 +144,7 @@ a conditional import, not only the first.
 
 ```yaml
 dependencies:
-  is_shapes: ^0.2.0
+  is_shapes: ^0.6.1
 ```
 
 It is published after `is_content_id`, and before `is_annotation_shapes`, since

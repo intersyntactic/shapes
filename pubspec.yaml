@@ -3,13 +3,14 @@ description: >-
   What an intersyntactic shape file uses to mark the fields a node is about,
   and to name a node, point at it exactly or by what it is about, say who
   wrote it, and take it back.
-version: 0.6.0
+version: 0.6.1
 repository: https://github.com/intersyntactic/shapes
 
 environment:
   sdk: ^3.13.0
 
 dependencies:
+  checked_json: ^0.4.2
   is_content_id: ^0.2.0
 
 dev_dependencies:
