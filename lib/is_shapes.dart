@@ -16,6 +16,8 @@
 ///   exactly and by what it is about.
 /// - [EntryId]: any recorded journal entry, which a [TurnId] gives its own.
 /// - [ActorId]: who wrote a node.
+/// - [PersonName] and [PersonAccounts], the people list: one person, and
+///   which accounts are theirs, so rules name a person rather than an account.
 /// - [DecidedBy]: whether a decision was the rules' or the person's.
 /// - [MissionId] and [TrajectoryId]: the mission a node is in, and the
 ///   trajectory, its line of turns, within it.
@@ -57,16 +59,18 @@
 /// `sha256`, so every name in intersyntactic is made by one sha256 that can be
 /// checked in one place.
 ///
-/// It imports only `is_content_id`, so a shape file may import it under import
-/// admission's pure list once both are on it
+/// It imports only `is_content_id` and `checked_json`, so a shape file may
+/// import it under import admission's pure list once they are on it
 /// (https://github.com/enspyrco/intersyntactic/issues/1046).
 library;
 
 import 'dart:typed_data';
 
+import 'package:checked_json/checked_json.dart';
 import 'package:is_content_id/is_content_id.dart';
 
 final _actorId = RegExp(r'^[a-z][a-z0-9-]*:[\x21-\x7e]+$');
+final _personName = RegExp(r'^[a-z][a-z0-9-]*$');
 
 /// Marks a field of a shape as identity: what the node is about. Every other
 /// field is its value: what it currently says.
@@ -333,7 +337,8 @@ final class TrajectoryId extends Sha256Name {
 /// ASCII with no spaces, and is the source's business, further colons
 /// included. Like a URI's scheme, the prefix says who owns the rest, so two
 /// modules never write the same id for two actors. Saying that two ids are
-/// one person is a table beside them, which changes no id already written.
+/// one person is a [PersonAccounts] beside them, which changes no id already
+/// written.
 ///
 /// That is narrow on purpose: allowing more later breaks no id already
 /// written, and allowing less would.
@@ -355,6 +360,151 @@ final class ActorId {
 
   @override
   String toString() => value;
+}
+
+/// A person, by the name a rules file gives them, such as `hart`: one human,
+/// whichever of their accounts they write from. Rules name a person, never
+/// a bare [ActorId], so a person on Slack and on Teams is held to one set of
+/// rules. [PersonAccounts] says which accounts are theirs.
+///
+/// A lower-case letter, then lower-case letters, digits or hyphens, so it
+/// can be a key in a rules file and the id of a row that names it. Narrow on
+/// purpose, like an [ActorId]'s source.
+final class PersonName {
+  const PersonName._(this.value);
+
+  /// The name, as text.
+  final String value;
+
+  /// [s] as a person's name; null unless it is a lower-case letter, then
+  /// lower-case letters, digits or hyphens.
+  static PersonName? parse(String s) =>
+      _personName.hasMatch(s) ? PersonName._(s) : null;
+
+  @override
+  bool operator ==(Object other) => other is PersonName && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => value;
+}
+
+/// The people list: each [PersonName] with every [ActorId] that is theirs,
+/// as a rules file writes it:
+///
+/// ```yaml
+/// people:
+///   hart: [slack:T01/U9, teams:acme/4f2…]
+/// ```
+///
+/// An account is under at most one person, and every person has at least
+/// one account. Neither can be built otherwise: [PersonAccounts.of] throws
+/// an [ArgumentError] and [PersonAccounts.fromJson] a [JsonFieldException]
+/// naming the part. Linking an account to a person hands it that person's
+/// permissions, so a second claim on one account is a mistake to stop, not
+/// a tie to break.
+///
+/// People and their accounts keep the order they were given in.
+final class PersonAccounts {
+  PersonAccounts._(this._accountsOf, this._personOf);
+
+  final Map<PersonName, Set<ActorId>> _accountsOf;
+  final Map<ActorId, PersonName> _personOf;
+
+  /// [accounts] as a people list. An [ArgumentError] when a person has no
+  /// account, or an account is under two people.
+  factory PersonAccounts.of(Map<PersonName, Set<ActorId>> accounts) {
+    final personOf = <ActorId, PersonName>{};
+    for (final MapEntry(key: person, value: ids) in accounts.entries) {
+      if (ids.isEmpty) {
+        throw ArgumentError.value(person, 'accounts', 'has no account');
+      }
+      for (final id in ids) {
+        if (personOf[id] case final other?) {
+          throw ArgumentError.value(
+            id,
+            'accounts',
+            'is both $other\'s and $person\'s',
+          );
+        }
+        personOf[id] = person;
+      }
+    }
+    return PersonAccounts._({
+      for (final MapEntry(key: person, value: ids) in accounts.entries)
+        person: Set.unmodifiable(ids),
+    }, personOf);
+  }
+
+  /// The people list a rules file's `people` object holds, each key a
+  /// person and each value a list of their accounts. A [JsonFieldException]
+  /// whose [JsonFieldException.field] is the part at fault (`Hart`, `hart`,
+  /// `hart[1]`) when a key is not a person's name, a person has no account,
+  /// a value is not an actor id, or an account is listed twice, under one
+  /// person or two.
+  factory PersonAccounts.fromJson(JsonObject json) {
+    final accounts = <PersonName, Set<ActorId>>{};
+    final personOf = <ActorId, PersonName>{};
+    for (final key in json.keys) {
+      final person =
+          PersonName.parse(key) ??
+          (throw JsonFieldException(key, 'a person\'s name'));
+      final ids = json.strings(key);
+      if (ids.isEmpty) {
+        throw JsonFieldException(key, 'a list of at least one account');
+      }
+      final theirs = <ActorId>{};
+      for (final (i, s) in ids.indexed) {
+        final field = '$key[$i]';
+        final id =
+            ActorId.parse(s) ??
+            (throw JsonFieldException(field, 'an actor id'));
+        if (personOf[id] case final other?) {
+          throw JsonFieldException(
+            field,
+            other == person
+                ? 'an account not already listed for $person'
+                : 'an account no other person has; $other has $id',
+          );
+        }
+        personOf[id] = person;
+        theirs.add(id);
+      }
+      accounts[person] = Set.unmodifiable(theirs);
+    }
+    return PersonAccounts._(accounts, personOf);
+  }
+
+  /// The people on the list.
+  Iterable<PersonName> get people => _accountsOf.keys;
+
+  /// Whose account [id] is, or null when it is no one's on the list.
+  PersonName? personOf(ActorId id) => _personOf[id];
+
+  /// [person]'s accounts, or null when they are not on the list.
+  Set<ActorId>? accountsOf(PersonName person) => _accountsOf[person];
+
+  /// The list as [PersonAccounts.fromJson] reads it.
+  JsonObject toJson() => JsonObject.of({
+    for (final MapEntry(key: person, value: ids) in _accountsOf.entries)
+      person.value: [for (final id in ids) id.value],
+  });
+
+  /// Two lists are equal when they give each person the same accounts, in
+  /// any order.
+  @override
+  bool operator ==(Object other) =>
+      other is PersonAccounts &&
+      other._personOf.length == _personOf.length &&
+      _personOf.entries.every((e) => other._personOf[e.key] == e.value) &&
+      other._accountsOf.length == _accountsOf.length;
+
+  @override
+  int get hashCode => Object.hashAllUnordered(
+    _personOf.entries.map((e) => Object.hash(e.key, e.value)),
+  );
 }
 
 /// Who made a decision a record entry holds: the [rules], or the [person].

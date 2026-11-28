@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1
+
+- `PersonName` and `PersonAccounts`, the people list: each person a rules
+  file names, with every `ActorId` that is theirs, so a rule names one
+  person across Slack and Teams rather than one account
+  (https://github.com/intersyntactic/flight_rules/pull/16). An account
+  under two people, or a person with none, can't be built: `of` throws an
+  `ArgumentError`, and `fromJson` a `JsonFieldException` naming the part.
+- Depends on `checked_json`, which is on the pure list.
+
 ## 0.6.0
 
 - **Breaking:** `RendererId` is gone. Renderers are cut (Nick, 18 Nov): a
