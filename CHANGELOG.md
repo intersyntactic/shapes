@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2
+
+- Depends on `checked_json` ^0.5.0 (was ^0.4.2). Nothing in is_shapes
+  changed: 0.5.0 only adds to checked_json.
+
 ## 0.6.1
 
 - `PersonName` and `PersonAccounts`, the people list: each person a rules
