@@ -49,14 +49,12 @@ void main() {
 
     test('of hashes with is_content_id\'s sha256', () {
       // _hex is the sha256 of no bytes.
-      expect(TurnId.of(Uint8List(0)).hex, _hex);
       expect(SemanticAnchor.of(Uint8List(0)).hex, _hex);
-      expect(TurnId.of(Uint8List(0)), TurnId.parse(_hex));
     });
 
     test('a turn id is never equal to another kind with the same bytes', () {
       expect(TurnId.parse(_hex), isNot(SemanticAnchor.parse(_hex)));
-      expect(TurnId.of(Uint8List(0)), isNot(ObjectId.of(Uint8List(0))));
+      expect(TurnId.parse(_hex), isNot(ObjectId.of(Uint8List(0))));
     });
 
     test('a string cannot be cast to one', () {
@@ -94,7 +92,12 @@ void main() {
       for (final s in ['', _hex.toUpperCase(), '${_hex}0']) {
         expect(EntryId.parse(s), isNull, reason: s);
       }
-      expect(EntryId.of(Uint8List(0)), EntryId.parse(_hex));
+    });
+
+    test('the logbook\'s id for an entry reads as its entry id', () {
+      // The logbook names an entry by the ObjectId of its bytes.
+      final logbookId = ObjectId.of(Uint8List(0));
+      expect(EntryId.parse(logbookId.hex)?.hex, logbookId.hex);
     });
 
     test('a turn gives the entry that recorded it, one id per entry', () {

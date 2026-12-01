@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0
+
+- **Breaking:** `EntryId.of` and `TurnId.of` are removed. The logbook
+  hashes the bytes it stores, and every other reader takes the id it gives
+  back: `EntryId.parse(id.hex)!` from the logbook client's `ObjectId`.
+  No two programs hash an entry and can disagree about which bytes they
+  hashed. Tests build ids with `fixtureEntryId` and `fixtureTurnId` from
+  `package:is_shapes/testing.dart` (0.6.3). A test fails if either class
+  gets a constructor besides its private one.
+- Doc comments name the logbook where they said the journal.
+
 ## 0.6.3
 
 - `package:is_shapes/testing.dart`: `fixtureEntryId` and `fixtureTurnId`,
