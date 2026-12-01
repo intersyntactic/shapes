@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.3
+
+- `package:is_shapes/testing.dart`: `fixtureEntryId` and `fixtureTurnId`,
+  ids a test names a made-up entry by. They are the way tests build ids
+  once 0.7.0 removes `EntryId.of` and `TurnId.of`, after which only the
+  logbook hashes bytes into an entry id. A seed names one digest across
+  both, so `fixtureTurnId(s).entry` is `fixtureEntryId(s)`.
+
 ## 0.6.2
 
 - Depends on `checked_json` ^0.5.0 (was ^0.4.2). Nothing in is_shapes
