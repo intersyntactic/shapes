@@ -82,8 +82,9 @@ identity.
   whose an account is. It sits beside the ids and changes none already
   written.
 - `MissionId`: a mission, one span of work under one set of rules, admitted
-  from outside or started in the app, which ends. Named by the hash of the
-  record entry that started it, so whoever starts a mission names it.
+  from outside or started in the app, which ends. Named by the logbook's id
+  for the entry that started it, `MissionId.startedBy(entryId)`, so whoever
+  starts a mission names it.
 - `EntryId`: any entry recorded in the logbook (a turn, an event, an
   airlock decision, a reply chunk), the same digest as the logbook's own id
   for it. Take it from that id, `EntryId.parse(id.hex)!`. A `TurnId` gives
@@ -113,10 +114,12 @@ Every id is a class with a library-private constructor, made by `parse`,
 which returns null for a malformed one, or, where the bytes it names are the
 caller's own to hash, by `of`
 ([enspyrco/intersyntactic#1082](https://github.com/enspyrco/intersyntactic/pull/1082)).
-Code that holds one never asks whether it is well formed. `EntryId` and
-`TurnId` have no `of`: the logbook hashes the bytes it stores, and every
-other reader takes the id it gives back, so no two programs hash an entry and
-disagree. Tests build them from a seed with `package:is_shapes/testing.dart`
+Code that holds one never asks whether it is well formed. No id named by a
+logbook entry has an `of`: `EntryId` and `TurnId` are read from the logbook's
+id, and `MissionId` and `TrajectoryId` are made from that `EntryId` by
+`startedBy`. The logbook hashes the bytes it stores, and every other reader
+takes the id it gives back, so no two programs hash an entry and disagree.
+Tests build an entry's id from a seed with `package:is_shapes/testing.dart`
 (`fixtureEntryId`, `fixtureTurnId`). They are classes, not
 extension types, because a `String` can be cast to an extension type and skip
 the check. `TurnId` and `SemanticAnchor` are `Sha256Name`s from

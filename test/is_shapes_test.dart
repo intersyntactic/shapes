@@ -72,17 +72,19 @@ void main() {
       }
     });
 
-    test('of hashes the entry that started it', () {
-      expect(MissionId.of(Uint8List(0)), MissionId.parse(_hex));
-      expect(
-        MissionId.of(Uint8List(0)).hashCode,
-        MissionId.parse(_hex).hashCode,
-      );
+    test('startedBy names it by the entry that started it', () {
+      final started = MissionId.startedBy(EntryId.parse(_hex)!);
+      expect(started, MissionId.parse(_hex));
+      expect(started.hashCode, MissionId.parse(_hex).hashCode);
     });
 
     test('never equal to another kind of name with the same bytes', () {
       expect(MissionId.parse(_hex), isNot(TurnId.parse(_hex)));
-      expect(MissionId.of(Uint8List(0)), isNot(ObjectId.of(Uint8List(0))));
+      expect(
+        MissionId.startedBy(EntryId.parse(_hex)!),
+        isNot(EntryId.parse(_hex)),
+      );
+      expect(MissionId.parse(_hex), isNot(ObjectId.of(Uint8List(0))));
     });
   });
 
@@ -117,12 +119,16 @@ void main() {
       }
     });
 
-    test('of hashes the entry that started it', () {
-      expect(TrajectoryId.of(Uint8List(0)), TrajectoryId.parse(_hex));
+    test('startedBy names it by the entry that started it', () {
+      expect(
+        TrajectoryId.startedBy(EntryId.parse(_hex)!),
+        TrajectoryId.parse(_hex),
+      );
     });
 
     test('never equal to the mission the same entry started', () {
-      expect(TrajectoryId.of(Uint8List(0)), isNot(MissionId.of(Uint8List(0))));
+      final entry = EntryId.parse(_hex)!;
+      expect(TrajectoryId.startedBy(entry), isNot(MissionId.startedBy(entry)));
     });
   });
 
