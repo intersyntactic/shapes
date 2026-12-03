@@ -235,8 +235,9 @@ final class TurnId extends Sha256Name {
 /// airlock decision, a chunk of a reply. It is the same digest as the
 /// logbook's id for the entry, the `ObjectId` of its bytes exactly as sent,
 /// so a reader asks the logbook for the entry by it and checks that what
-/// comes back hashes to it. Take it from the logbook's own id with
-/// `EntryId.parse(id.hex)!`.
+/// comes back hashes to it. Take it from what the logbook hands back:
+/// `is_logbook_client` gives one as `entry.entryId`, `written.entryId` and
+/// the like.
 ///
 /// A [TurnId] is one of these that is known to be a turn, and gives its own
 /// by [TurnId.entry]. There is no way back: whether an entry is a turn is
