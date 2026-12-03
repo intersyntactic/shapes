@@ -84,10 +84,11 @@ identity.
 - `MissionId`: a mission, one span of work under one set of rules, admitted
   from outside or started in the app, which ends. Named by the hash of the
   record entry that started it, so whoever starts a mission names it.
-- `EntryId`: any recorded journal entry (a turn, an event, an airlock
-  decision, a reply chunk), the same digest as is_journal's `EntryHash`.
-  A `TurnId` gives its own as `turn.entry`; there's no way back, since
-  whether an entry is a turn is the record's to say.
+- `EntryId`: any entry recorded in the logbook (a turn, an event, an
+  airlock decision, a reply chunk), the same digest as the logbook's own id
+  for it. Take it from that id, `EntryId.parse(id.hex)!`. A `TurnId` gives
+  its own as `turn.entry`; there's no way back, since whether an entry is a
+  turn is the record's to say.
 - `DecidedBy`: who made a decision a record holds, `rules` (without asking
   the person) or `person`. Records write these names, so they never change.
 - `RuleName`: a row of a rules table, by the name written on it, unique in
@@ -108,10 +109,15 @@ identity.
   on it; no field holds a `T`, so the reader that fetches the target checks
   it is one.
 
-Every id is a class with a library-private constructor, made by `of`, which
-hashes, or by `parse`, which returns null for a malformed one
+Every id is a class with a library-private constructor, made by `parse`,
+which returns null for a malformed one, or, where the bytes it names are the
+caller's own to hash, by `of`
 ([enspyrco/intersyntactic#1082](https://github.com/enspyrco/intersyntactic/pull/1082)).
-Code that holds one never asks whether it is well formed. They are classes, not
+Code that holds one never asks whether it is well formed. `EntryId` and
+`TurnId` have no `of`: the logbook hashes the bytes it stores, and every
+other reader takes the id it gives back, so no two programs hash an entry and
+disagree. Tests build them from a seed with `package:is_shapes/testing.dart`
+(`fixtureEntryId`, `fixtureTurnId`). They are classes, not
 extension types, because a `String` can be cast to an extension type and skip
 the check. `TurnId` and `SemanticAnchor` are `Sha256Name`s from
 [`is_content_id`](https://github.com/intersyntactic/content_id), made with its
@@ -126,10 +132,10 @@ node and never changes it, as in the
 
 ## Still open
 
-- **How a node becomes bytes.** `TurnId.of` and `SemanticAnchor.of` hash the
-  bytes they are given. Which bytes those are (a node as the trajectory
-  stores it; a shape and its identity fields, encoded) is the trajectory's
-  and the shape language's to say, so there is no `toJson` here yet.
+- **How a node becomes bytes.** `SemanticAnchor.of` hashes the bytes it is
+  given. Which bytes those are (a shape and its identity fields, encoded) is
+  the shape language's to say, so there is no `toJson` here yet
+  ([enspyrco/intersyntactic#1118](https://github.com/enspyrco/intersyntactic/issues/1118)).
 
 ## The pure list
 

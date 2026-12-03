@@ -14,7 +14,8 @@
 ///   it into one type that can be revised whole.
 /// - [TurnId], [SemanticAnchor], and the [Target] made of the two: a node,
 ///   exactly and by what it is about.
-/// - [EntryId]: any recorded journal entry, which a [TurnId] gives its own.
+/// - [EntryId]: any entry recorded in the logbook, which a [TurnId] gives
+///   its own.
 /// - [ActorId]: who wrote a node.
 /// - [PersonName] and [PersonAccounts], the people list: one person, and
 ///   which accounts are theirs, so rules name a person rather than an account.
@@ -52,9 +53,13 @@
 /// version" an anchor is hashed with is something else: a number on the
 /// shape, changed when the shape changes which fields are identity.
 ///
-/// An id is a class with a library-private constructor, made by `of`, which
-/// hashes, or by `parse`, which returns null for a malformed one. So code
-/// holding one never asks whether it is well formed. Classes, not extension
+/// An id is a class with a library-private constructor, made by `parse`,
+/// which returns null for a malformed one, or, where the bytes it names are
+/// the caller's own to hash, by `of`. So code holding one never asks whether
+/// it is well formed. An [EntryId] or a [TurnId] has no `of`: the logbook
+/// hashes the bytes it stores, and every other reader takes the id it gives
+/// back, so no two programs hash an entry and disagree. A test builds one
+/// from a seed with `package:is_shapes/testing.dart`. Classes, not extension
 /// types, since a `String` can be cast to an extension type and skip every
 /// check. The two hashes are `Sha256Name`s from `is_content_id`, made with its
 /// `sha256`, so every name in intersyntactic is made by one sha256 that can be
@@ -203,7 +208,7 @@ final class Target {
 /// git commit, so it names the node's whole history. Two nodes with the same
 /// fields in different places have different ids.
 ///
-/// A turn recorded in a journal is named by the hash of the entry that
+/// A turn recorded in the logbook is named by the hash of the entry that
 /// recorded it, which names the entry before it and the turn's bytes, so
 /// [entry] is the same name as an [EntryId].
 ///
@@ -212,14 +217,9 @@ final class Target {
 final class TurnId extends Sha256Name {
   TurnId._(super.digest);
 
-  /// The journal entry that recorded this turn, as an id any entry has: what
+  /// The logbook entry that recorded this turn, as an id any entry has: what
   /// a reference to recorded entries of every kind holds.
   EntryId get entry => EntryId._(bytes);
-
-  /// The id of the node whose bytes, as the trajectory stores them, are
-  /// [node]. Which bytes those are is the trajectory's to say: it is what
-  /// mints a node's id.
-  factory TurnId.of(Uint8List node) => TurnId._(sha256(node));
 
   /// [s] as a turn id, read back from text; null unless it is a sha256 in
   /// lower-case hex.
@@ -229,10 +229,12 @@ final class TurnId extends Sha256Name {
   };
 }
 
-/// A recorded journal entry, of any kind: a turn, an event, an airlock
-/// decision, a chunk of a reply. It is the sha256 of the entry, the same
-/// digest as `is_journal`'s `EntryHash`, so a reader asks the journal for
-/// the entry by it and checks that what comes back hashes to it.
+/// An entry recorded in the logbook, of any kind: a turn, an event, an
+/// airlock decision, a chunk of a reply. It is the same digest as the
+/// logbook's id for the entry, the `ObjectId` of its bytes exactly as sent,
+/// so a reader asks the logbook for the entry by it and checks that what
+/// comes back hashes to it. Take it from the logbook's own id with
+/// `EntryId.parse(id.hex)!`.
 ///
 /// A [TurnId] is one of these that is known to be a turn, and gives its own
 /// by [TurnId.entry]. There is no way back: whether an entry is a turn is
@@ -241,10 +243,6 @@ final class TurnId extends Sha256Name {
 /// a [TurnId] extended would be unequal to that same [TurnId].
 final class EntryId extends Sha256Name {
   EntryId._(super.digest);
-
-  /// The id of the entry whose bytes, as the journal stores them, are
-  /// [entry].
-  factory EntryId.of(Uint8List entry) => EntryId._(sha256(entry));
 
   /// [s] as an entry id, read back from text; null unless it is a sha256 in
   /// lower-case hex.
