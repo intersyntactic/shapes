@@ -87,7 +87,9 @@ identity.
   starts a mission names it.
 - `EntryId`: any entry recorded in the logbook (a turn, an event, an
   airlock decision, a reply chunk), the same digest as the logbook's own id
-  for it. Take it from that id, `EntryId.parse(id.hex)!`. A `TurnId` gives
+  for it. Take it from what the logbook hands back: `is_logbook_client`
+  (0.5.0 and later) gives one as `entry.entryId`, `written.entryId` and the
+  like. A `TurnId` gives
   its own as `turn.entry`; there's no way back, since whether an entry is a
   turn is the record's to say.
 - `DecidedBy`: who made a decision a record holds, `rules` (without asking

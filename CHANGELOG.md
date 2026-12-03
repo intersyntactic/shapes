@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- Docs: an `EntryId` comes from what the logbook hands back,
+  `entry.entryId` and the like in `is_logbook_client` 0.5.0, rather than
+  `EntryId.parse(id.hex)!`. No code changed.
+
 ## 0.7.0
 
 - **Breaking:** `EntryId.of` and `TurnId.of` are removed. The logbook
