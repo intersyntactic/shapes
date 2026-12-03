@@ -7,8 +7,15 @@
   back: `EntryId.parse(id.hex)!` from the logbook client's `ObjectId`.
   No two programs hash an entry and can disagree about which bytes they
   hashed. Tests build ids with `fixtureEntryId` and `fixtureTurnId` from
-  `package:is_shapes/testing.dart` (0.6.3). A test fails if either class
-  gets a constructor besides its private one.
+  `package:is_shapes/testing.dart` (0.6.3). A test fails if `EntryId` or
+  `TurnId` gets any constructor besides its private one, or `MissionId` or
+  `TrajectoryId` any besides `startedBy`.
+- **Breaking:** `MissionId.of` and `TrajectoryId.of` are replaced by
+  `MissionId.startedBy(EntryId)` and `TrajectoryId.startedBy(EntryId)`.
+  They take the logbook's id for the entry that started the mission or
+  trajectory instead of hashing its bytes, and give the same digest, so
+  ids already recorded are unchanged. From the logbook client's `Entry`:
+  `TrajectoryId.startedBy(EntryId.parse(entry.id.hex)!)`.
 - Doc comments name the logbook where they said the journal.
 
 ## 0.6.3

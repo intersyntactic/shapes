@@ -56,10 +56,12 @@
 /// An id is a class with a library-private constructor, made by `parse`,
 /// which returns null for a malformed one, or, where the bytes it names are
 /// the caller's own to hash, by `of`. So code holding one never asks whether
-/// it is well formed. An [EntryId] or a [TurnId] has no `of`: the logbook
-/// hashes the bytes it stores, and every other reader takes the id it gives
-/// back, so no two programs hash an entry and disagree. A test builds one
-/// from a seed with `package:is_shapes/testing.dart`. Classes, not extension
+/// it is well formed. No id named by a logbook entry has an `of`: an
+/// [EntryId] or a [TurnId] is read from the logbook's id, and a [MissionId]
+/// or a [TrajectoryId] is made from that [EntryId] by `startedBy`. The
+/// logbook hashes the bytes it stores and every other reader takes the id it
+/// gives back, so no two programs hash an entry and disagree. A test builds
+/// an entry's id from a seed with `package:is_shapes/testing.dart`. Classes, not extension
 /// types, since a `String` can be cast to an extension type and skip every
 /// check. The two hashes are `Sha256Name`s from `is_content_id`, made with its
 /// `sha256`, so every name in intersyntactic is made by one sha256 that can be
@@ -276,7 +278,7 @@ final class SemanticAnchor extends Sha256Name {
 /// or started in the app, which ends. A Teams channel is a mission, started
 /// by its first thread.
 ///
-/// Named by the hash of the record entry that started it. Whoever starts a
+/// Named by the logbook's id for the entry that started it. Whoever starts a
 /// mission names it, by writing that entry, so a mission has one name and
 /// nothing has to be asked to hand one out. It is the same hash as the
 /// entry's own, as a different kind of name, so it is never equal to the
@@ -285,9 +287,8 @@ final class SemanticAnchor extends Sha256Name {
 final class MissionId extends Sha256Name {
   MissionId._(super.digest);
 
-  /// The id of the mission started by the entry whose bytes, as the record
-  /// stores them, are [entry].
-  factory MissionId.of(Uint8List entry) => MissionId._(sha256(entry));
+  /// The id of the mission that [entry], as the logbook names it, started.
+  factory MissionId.startedBy(EntryId entry) => MissionId._(entry.bytes);
 
   /// [s] as a mission id, read back from text; null unless it is a sha256 in
   /// lower-case hex.
@@ -301,7 +302,7 @@ final class MissionId extends Sha256Name {
 /// agent's alike, such as one thread of a Teams channel. It names the line,
 /// not who is on it: who wrote a turn is its [ActorId].
 ///
-/// Named, like its [MissionId], by the hash of the record entry that started
+/// Named, like its [MissionId], by the logbook's id for the entry that started
 /// it. Its entries carry it, so they can be told from every other
 /// trajectory's, after a restart too.
 ///
@@ -313,9 +314,8 @@ final class MissionId extends Sha256Name {
 final class TrajectoryId extends Sha256Name {
   TrajectoryId._(super.digest);
 
-  /// The id of the trajectory started by the entry whose bytes, as the
-  /// record stores them, are [entry].
-  factory TrajectoryId.of(Uint8List entry) => TrajectoryId._(sha256(entry));
+  /// The id of the trajectory that [entry], as the logbook names it, started.
+  factory TrajectoryId.startedBy(EntryId entry) => TrajectoryId._(entry.bytes);
 
   /// [s] as a trajectory id, read back from text; null unless it is a sha256
   /// in lower-case hex.
