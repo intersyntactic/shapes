@@ -474,33 +474,37 @@ final class PersonAccounts {
 
   /// The people list a rules file's `people` object holds, each key a
   /// person and each value a list of their accounts. A [JsonFieldException]
-  /// whose [JsonFieldException.field] is the part at fault (`Hart`, `hart`,
-  /// `hart[1]`) when a key is not a person's name, a person has no account,
-  /// a value is not an actor id, or an account is listed twice, under one
-  /// person or two.
+  /// whose [JsonFieldException.path] names the part at fault by position
+  /// (`{0}`, `{0}[1]`), never by a key's text, when a key is not a person's
+  /// name, a person has no account, a value is not an actor id, or an
+  /// account is listed twice, under one person or two.
   factory PersonAccounts.fromJson(JsonObject json) {
     final accounts = <PersonName, Set<ActorId>>{};
     final personOf = <ActorId, PersonName>{};
-    for (final key in json.keys) {
+    final listed = json.decodedFields(
+      (accounts) => [
+        for (final account in accounts.asList())
+          (
+            where: account.path,
+            id: account.asParsed(ActorId.parse, 'an actor id'),
+          ),
+      ],
+    );
+    for (final (:where, :key, value: ids) in listed) {
       final person =
           PersonName.parse(key) ??
-          (throw JsonFieldException(key, 'a person\'s name'));
-      final ids = json.strings(key);
+          (throw JsonFieldException.at(where, 'a person\'s name'));
       if (ids.isEmpty) {
-        throw JsonFieldException(key, 'a list of at least one account');
+        throw JsonFieldException.at(where, 'a list of at least one account');
       }
       final theirs = <ActorId>{};
-      for (final (i, s) in ids.indexed) {
-        final field = '$key[$i]';
-        final id =
-            ActorId.parse(s) ??
-            (throw JsonFieldException(field, 'an actor id'));
+      for (final (where: at, :id) in ids) {
         if (personOf[id] case final other?) {
-          throw JsonFieldException(
-            field,
+          throw JsonFieldException.at(
+            at,
             other == person
-                ? 'an account not already listed for $person'
-                : 'an account no other person has; $other has $id',
+                ? 'an account not already listed for this person'
+                : 'an account no other person has',
           );
         }
         personOf[id] = person;
