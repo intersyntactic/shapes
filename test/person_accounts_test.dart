@@ -9,8 +9,8 @@ final _hartSlack = _id('slack:T01/U9');
 final _hartTeams = _id('teams:acme/4f2');
 final _beaSlack = _id('slack:T01/U7');
 
-TypeMatcher<JsonFieldException> _faultAt(String field) =>
-    isA<JsonFieldException>().having((e) => e.field, 'field', field);
+TypeMatcher<JsonFieldException> _faultAt(String path) =>
+    isA<JsonFieldException>().having((e) => '${e.path}', 'path', path);
 
 void main() {
   group('PersonName', () {
@@ -126,34 +126,62 @@ void main() {
       );
     });
 
-    test('fromJson names the part at fault', () {
+    test('fromJson names the part at fault by position', () {
       PersonAccounts read(String text) =>
           PersonAccounts.fromJson(JsonObject.decode(text));
       expect(
         () => read('{"Hart": ["slack:T01/U9"]}'),
-        throwsA(_faultAt('Hart')),
+        throwsA(_faultAt('{0}')),
       );
-      expect(() => read('{"hart": []}'), throwsA(_faultAt('hart')));
-      expect(() => read('{"hart": "slack:T01/U9"}'), throwsA(_faultAt('hart')));
+      expect(() => read('{"hart": []}'), throwsA(_faultAt('{0}')));
+      expect(() => read('{"hart": "slack:T01/U9"}'), throwsA(_faultAt('{0}')));
       expect(
         () => read('{"hart": ["slack:T01/U9", "U9"]}'),
-        throwsA(_faultAt('hart[1]')),
+        throwsA(_faultAt('{0}[1]')),
       );
       expect(
         () => read('{"hart": ["slack:T01/U9", "slack:T01/U9"]}'),
-        throwsA(_faultAt('hart[1]')),
+        throwsA(_faultAt('{0}[1]')),
       );
       expect(
         () => read(
           '{"hart": ["slack:T01/U9"], "bea": ["slack:T01/U7", "slack:T01/U9"]}',
         ),
-        throwsA(
-          _faultAt('bea[1]').having(
-            (e) => e.message,
-            'message',
-            contains('hart has slack:T01/U9'),
+        throwsA(_faultAt('{1}[1]')),
+      );
+    });
+
+    test('fromJson refusals carry no text from the list', () {
+      for (final text in [
+        '{"Secret-Key": ["slack:T01/U9"]}',
+        '{"hart": ["slack:T01/U9", "secret-value"]}',
+        '{"hart": ["slack:T01/U9"], "bea": ["slack:T01/U9"]}',
+      ]) {
+        expect(
+          () => PersonAccounts.fromJson(JsonObject.decode(text)),
+          throwsA(
+            isA<JsonFieldException>().having(
+              (e) => e.message,
+              'message',
+              allOf(
+                isNot(contains('ecret')),
+                isNot(contains('hart')),
+                isNot(contains('slack:')),
+              ),
+            ),
           ),
-        ),
+          reason: text,
+        );
+      }
+    });
+
+    test('fromJson names the whole path from where the read began', () {
+      final rules = JsonObject.decode(
+        '{"people": {"hart": ["slack:T01/U9", "U9"]}}',
+      );
+      expect(
+        () => PersonAccounts.fromJson(rules.object('people')),
+        throwsA(_faultAt('people{0}[1]')),
       );
     });
   });

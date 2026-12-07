@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0
+
+- **Breaking:** on `checked_json` ^0.6.0. A `JsonFieldException` has a
+  `path` (a `FieldPath`) instead of `field`; `'${e.path}'` is the string
+  `field` was.
+- **Breaking:** `PersonAccounts.fromJson` names the part at fault by
+  position, `{0}` or `{0}[1]`, never by a key's text, and from where the
+  read began: `people{0}[1]` for a list read with `json.object('people')`.
+  A second claim on an account no longer names the person who has it or
+  the account; the path points at it.
+
 ## 0.7.1
 
 - Docs: an `EntryId` comes from what the logbook hands back,
